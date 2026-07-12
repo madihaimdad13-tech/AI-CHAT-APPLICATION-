@@ -1,0 +1,149 @@
+import { useState } from "react";
+
+function Chat() {
+  const [message, setMessage] = useState("");
+
+  const [messages, setMessages] = useState([
+    {
+      sender: "bot",
+      text: "👋 Hello! How can I help you today?",
+    },
+  ]);
+
+  const [loading, setLoading] = useState(false);
+
+  const handleSend = async () => {
+    if (!message.trim()) return;
+
+    const userText = message;
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: "user",
+        text: userText,
+      },
+      {
+        sender: "bot",
+        text: "",
+      },
+    ]);
+
+    setMessage("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:5000/chat-stream", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: userText,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Request Failed");
+      }
+
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      let fullReply = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+fullReply += chunk;
+
+const currentReply = fullReply;
+
+// eslint-disable-next-line no-loop-func
+setMessages((prev) => {
+  const updated = [...prev];
+
+  updated[updated.length - 1] = {
+    sender: "bot",
+    text: currentReply,
+  };
+
+  return updated;
+});
+
+      }
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: "❌ Something went wrong.",
+        },
+      ]);
+
+      console.error(error);
+    }
+
+    setLoading(false);
+  };
+
+  return (
+    <div className="chat-container">
+      <div className="chat-header">
+        🤖 AI Chat Assistant
+      </div>
+
+      <div className="chat-body">
+        {messages.map((msg, index) => (
+          <div
+            key={index}
+            className={
+              msg.sender === "user"
+                ? "user-message"
+                : "bot-message"
+            }
+          >
+            {msg.text}
+          </div>
+        ))}
+
+        {loading && (
+          <div className="bot-message">
+            Thinking...
+          </div>
+        )}
+      </div>
+
+      <div className="chat-input">
+        <input
+        type="text"
+        placeholder="Type your message..."
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+         onKeyDown={(e) => {
+    if (e.key === "Enter") {
+      handleSend();
+    }
+  }}
+  disabled={loading}
+/>
+
+ <button
+  onClick={handleSend}
+  disabled={loading}
+>
+  {loading ? "Sending..." : "Send"}
+</button>
+      </div>
+    </div>
+  );
+}
+
+export default Chat;
