@@ -33,7 +33,7 @@ function Chat() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/chat-stream", {
+      const response = await fetch("/api/chat-stream", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -44,11 +44,7 @@ function Chat() {
       });
 
       if (!response.ok) {
-        throw new Error("Request Failed");
-      }
-
-      if (!response.body) {
-        throw new Error("No response body");
+        throw new Error(`Request Failed (${response.status})`);
       }
 
       const reader = response.body.getReader();
@@ -61,34 +57,32 @@ function Chat() {
 
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-fullReply += chunk;
+        fullReply += decoder.decode(value);
 
-const currentReply = fullReply;
+        const currentReply = fullReply;
 
-// eslint-disable-next-line no-loop-func
-setMessages((prev) => {
-  const updated = [...prev];
+        setMessages((prev) => {
+          const updated = [...prev];
 
-  updated[updated.length - 1] = {
-    sender: "bot",
-    text: currentReply,
-  };
+          updated[updated.length - 1] = {
+            sender: "bot",
+            text: currentReply,
+          };
 
-  return updated;
-});
-
+          return updated;
+        });
       }
     } catch (error) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "bot",
-          text: "❌ Something went wrong.",
-        },
-      ]);
+      setMessages((prev) => {
+        const updated = [...prev];
 
-      console.error(error);
+        updated[updated.length - 1] = {
+          sender: "bot",
+          text: "❌ " + error.message,
+        };
+
+        return updated;
+      });
     }
 
     setLoading(false);
@@ -123,24 +117,24 @@ setMessages((prev) => {
 
       <div className="chat-input">
         <input
-        type="text"
-        placeholder="Type your message..."
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-         onKeyDown={(e) => {
-    if (e.key === "Enter") {
-      handleSend();
-    }
-  }}
-  disabled={loading}
-/>
+          type="text"
+          placeholder="Type your message..."
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              handleSend();
+            }
+          }}
+          disabled={loading}
+        />
 
- <button
-  onClick={handleSend}
-  disabled={loading}
->
-  {loading ? "Sending..." : "Send"}
-</button>
+        <button
+          onClick={handleSend}
+          disabled={loading}
+        >
+          {loading ? "Sending..." : "Send"}
+        </button>
       </div>
     </div>
   );
