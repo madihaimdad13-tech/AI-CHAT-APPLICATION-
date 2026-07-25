@@ -91,7 +91,7 @@ function Chat() {
   return (
     <div className="chat-container">
       <div className="chat-header">
-        🤖 AI Chat Assistant
+        🤖 AI Chat Assistant (test CI/CD)
       </div>
 
       <div className="chat-body">
